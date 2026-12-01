@@ -19,6 +19,9 @@ directly. MCP is the Gateway's built-in endpoint, not a separate bridge.
 It was built for [Wayzyy](https://wayzyy.com)'s content engine. **You do not need that
 pipeline to run this repo:** without it the receiver runs in *demo mode* on bundled sample data.
 
+> **Where the code is:** this project lives in the [`graftcode/`](graftcode/) folder. Run the commands
+> below from inside it, and read file paths such as `scripts/` or `receiver/` as relative to it.
+
 ## Semantic search with Superlinked SIE (optional)
 
 The pipeline can compare topics and drafts by meaning, not only by shared words, using a self-hosted
@@ -91,7 +94,7 @@ pipeline replaces the sample sources and placeholder writer with the project's l
 LLM, and publishing integrations.
 
 For the expanded diagrams and demo notes, see
-[`docs/architecture.md`](docs/architecture.md).
+[`graftcode/docs/architecture.md`](graftcode/docs/architecture.md).
 
 ## What is real and what is demo
 
@@ -112,7 +115,7 @@ Beyond the original demo, the dashboard includes a visual **Pipeline Studio**: b
 (RSS, web research, learn-from-your-blog rules, keyword research, outline, write, SEO check, human review, Reddit
 ideas, GitHub pull request), run it and watch each step finish, plan content on a calendar by drag and drop,
 schedule drafts with a GitHub Action, and manage several blogs with their own API keys. It works offline out of
-the box. See **[STUDIO.md](STUDIO.md)**.
+the box. See **[graftcode/STUDIO.md](graftcode/STUDIO.md)**.
 
 ## The original dashboard
 
@@ -139,7 +142,7 @@ Screenshots are optional, but these four make the project easier to evaluate:
 3. **Architecture:** the Graft/MCP comparison and the available MCP tools.
 4. **GitHub staging:** the branch and pull-request URL from a test repository.
 
-Place them in `docs/images/` and redact API keys, personal access tokens, private URLs, and
+Place them in `graftcode/docs/images/` and redact API keys, personal access tokens, private URLs, and
 unpublished customer content.
 
 Client settings (optional): `VITE_GRAFT_HOST` (default `ws://localhost:8080/ws`) and
@@ -148,12 +151,14 @@ Client settings (optional): `VITE_GRAFT_HOST` (default `ws://localhost:8080/ws`)
 ## Prerequisites
 
 - Python 3.10+ and Node 18+
-- PyYAML for the configuration file: `pip install -r receiver/requirements.txt`
+- PyYAML for the configuration file: `pip install -r receiver/requirements.txt` (from `graftcode/`)
 - The Graftcode Gateway (`gg`): <https://docs.graftcode.com/quick-start>
 
 ## Run it
 
 ```bash
+git clone https://github.com/Cappybara12/mcp-use.git
+cd mcp-use/graftcode
 bash scripts/start.sh
 ```
 
@@ -175,7 +180,7 @@ cd receiver && pip install pytest && python -m pytest
 ## Make it yours: one config file
 
 Everything niche-specific lives in a YAML file, so the same receiver, Graft, MCP tools and
-dashboard can serve any blog. Copy [`receiver/config/wayzyy.yaml`](receiver/config/wayzyy.yaml),
+dashboard can serve any blog. Copy [`graftcode/receiver/config/wayzyy.yaml`](graftcode/receiver/config/wayzyy.yaml),
 edit it, and point `PIPELINE_CONFIG` at it before starting:
 
 ```bash
@@ -192,7 +197,7 @@ PIPELINE_CONFIG=my-blog.yaml bash scripts/start.sh
 
 Keys you leave out fall back to the built-in defaults, and a malformed file stops startup with a
 clear `Config error` message. A second, non-travel example is in
-[`receiver/config/examples/saas/`](receiver/config/examples/saas/config.yaml). Try it with no keys:
+[`graftcode/receiver/config/examples/saas/`](graftcode/receiver/config/examples/saas/config.yaml). Try it with no keys:
 
 ```bash
 PIPELINE_CONFIG=receiver/config/examples/saas/config.yaml \
@@ -281,7 +286,7 @@ bash scripts/mcp-check.sh
 ```
 
 The Pipeline Studio adds `studio_*` tools; `studio_write_article` and `studio_decide` write and approve an article in
-one call each (see [STUDIO.md](STUDIO.md#use-it-from-claude-or-cursor-mcp)).
+one call each (see [STUDIO.md](graftcode/STUDIO.md#use-it-from-claude-or-cursor-mcp)).
 
 MCP tool names are the Python method names (`suggest_next_article`, `write_article`, ...). Results
 come back as JSON text. The earlier hand-written FastMCP bridge is kept in `legacy/` as a
@@ -298,6 +303,7 @@ come back as JSON text. The earlier hand-written FastMCP bridge is kept in `lega
 ## Layout
 
 ```
+graftcode/
 receiver/article_receiver/service.py   the Python receiver (plain class, public methods)
 receiver/config/                       default config and a non-travel example
 receiver/sample_data/                  demo-mode topics and drafts
@@ -339,5 +345,5 @@ legacy/                                the superseded FastMCP bridge (comparison
 
 ## License
 
-[MIT](LICENSE). The Graftcode gateway (`gg`) and the generated Graft packages are
+[MIT](graftcode/LICENSE). The Graftcode gateway (`gg`) and the generated Graft packages are
 Graftcode's own software and are governed by their terms; this repository does not redistribute them.
