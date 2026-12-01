@@ -19,6 +19,31 @@ directly. MCP is the Gateway's built-in endpoint, not a separate bridge.
 It was built for [Wayzyy](https://wayzyy.com)'s content engine. **You do not need that
 pipeline to run this repo:** without it the receiver runs in *demo mode* on bundled sample data.
 
+## Semantic search with Superlinked SIE (optional)
+
+The pipeline can compare topics and drafts by meaning, not only by shared words, using a self-hosted
+[Superlinked SIE](https://github.com/superlinked/sie) server. It needs no API key, and without it the
+pipeline falls back to keyword matching.
+
+With SIE running, the pipeline can:
+
+- skip off-brand topics, and topics an existing draft already covers, when suggesting what to write next
+- sort topics into categories that keyword rules miss
+- suggest published posts to link from a draft, and flag near-duplicate titles
+- compare keyword and semantic results in the **Semantic Search** and **Evaluation** tabs
+
+On 53 Wayzyy topics labelled by hand ([the labels](graftcode/receiver/config/eval/wayzyy-labels.yaml)):
+
+| Task | Keyword matching | With SIE |
+|---|---|---|
+| Is the topic on-brand? | 60% | 91% |
+| Which category is it? | 76% | 87% |
+| Is it already covered by a draft? | 91% | 91% |
+
+This is a small test on one blog, so your numbers will differ.
+
+Setup steps and settings: [graftcode/README.md](graftcode/README.md#optional-semantic-search-with-superlinked-sie).
+
 ## How the pieces fit together
 Implementation video [MCPUSE](https://youtu.be/4-sPW87AkD0?si=fjUSuM1gHq90rZ0u)
 
