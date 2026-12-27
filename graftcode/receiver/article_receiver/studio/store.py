@@ -462,16 +462,20 @@ def list_plan(ws: str) -> list[dict]:
 def save_plan_item(ws: str, item: dict) -> dict:
     if not isinstance(item, dict):
         raise StudioError("Plan item must be an object.")
-    title = str(item.get("title", "")).strip()
-    if not title:
-        raise StudioError("A plan item needs a title.")
-    status = item.get("status") or ("planned" if item.get("scheduled_for") else "idea")
-    if status not in PLAN_STATUSES:
-        raise StudioError(f"Invalid status: {status!r}")
     plan = list_plan(ws)
     item_id = item.get("id") or uuid.uuid4().hex[:12]
     check_id(item_id, "plan item id")
     existing = next((p for p in plan if p["id"] == item_id), None)
+    title = str(item.get("title", (existing or {}).get("title", ""))).strip()
+    if not title:
+        raise StudioError("A plan item needs a title.")
+    status = (existing or {}).get("status", "idea")
+    # Moving a date must not requeue work that has already started.
+    if "scheduled_for" in item and status in ("idea", "planned"):
+        status = "planned" if item["scheduled_for"] else "idea"
+    status = item.get("status") or status
+    if status not in PLAN_STATUSES:
+        raise StudioError(f"Invalid status: {status!r}")
     entry = {
         **(existing or {}),
         "id": item_id,

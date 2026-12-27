@@ -190,6 +190,29 @@ def test_only_due_planned_items_are_picked(api, ws):
     assert [i["title"] for i in scheduler.due_items(ws)] == ["Past planned"]
 
 
+@pytest.mark.parametrize("status", ["drafting", "review", "approved", "published", "rejected"])
+def test_changing_schedule_does_not_requeue_work(api, ws, status):
+    now = datetime.now(timezone.utc)
+    item = _plan(api, ws, "Already processed", now + timedelta(days=1), status)
+    edit = {"id": item["id"], "title": item["title"]}
+    moved = api.save_plan_item(ws, json.dumps({**edit, "scheduled_for": now.isoformat()}))
+    assert scheduler.due_items(ws, now) == []
+    assert moved["status"] == status
+    cleared = api.save_plan_item(ws, json.dumps({**edit, "scheduled_for": ""}))
+    assert cleared["status"] == status
+
+
+def test_schedule_only_edits_control_due_queue(api, ws):
+    now = datetime.now(timezone.utc)
+    item = _plan(api, ws, "Keep this title", now)
+    cleared = api.save_plan_item(ws, json.dumps({"id": item["id"], "scheduled_for": ""}))
+    assert cleared["status"] == "idea"
+    assert scheduler.due_items(ws, now) == []
+    api.save_plan_item(ws, json.dumps({"id": item["id"], "scheduled_for": now.isoformat()}))
+    [due] = scheduler.due_items(ws, now)
+    assert due["title"] == item["title"]
+
+
 def test_run_due_creates_a_draft_and_stops_for_review(api, ws, tmp_path):
     _plan(api, ws, "Scheduled idea", datetime.now(timezone.utc) - timedelta(minutes=5))
     result = scheduler.run_due(ws, out_dir=str(tmp_path / "drafts"))
