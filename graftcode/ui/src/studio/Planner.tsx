@@ -63,7 +63,7 @@ export function Planner({ onOpenPipeline }: { onOpenPipeline: () => void }) {
   }, [plan])
 
   const shownIdeas = ideas.filter(i => filter === 'All' || i.category === filter)
-  const unscheduled = plan.filter(p => !p.scheduled_for && p.status === 'idea')
+  const unscheduled = plan.filter(p => !p.scheduled_for)
   const scheduledItems = plan.filter(p => p.scheduled_for).sort((a, b) => a.scheduled_for.localeCompare(b.scheduled_for))
 
   const savePlan = async (item: Partial<PlanItem>) => {
@@ -91,7 +91,7 @@ export function Planner({ onOpenPipeline }: { onOpenPipeline: () => void }) {
       const it: PlanItem = JSON.parse(itemRaw)
       const when = new Date(it.scheduled_for || atNine(day))
       const moved = new Date(day.getFullYear(), day.getMonth(), day.getDate(), when.getHours(), when.getMinutes()).toISOString()
-      await savePlan({ id: it.id, title: it.title, scheduled_for: moved, status: it.status === 'idea' ? 'planned' : it.status })
+      await savePlan({ id: it.id, scheduled_for: moved })
     } else if (ideaRaw) {
       const idea: Idea = JSON.parse(ideaRaw)
       await savePlan({ title: idea.title, keyword: idea.keyword, category: idea.category, source: idea.source, scheduled_for: atNine(day), status: 'planned' })
@@ -161,6 +161,7 @@ export function Planner({ onOpenPipeline }: { onOpenPipeline: () => void }) {
             {unscheduled.map(p => (
               <div key={p.id} className="idea" draggable onDragStart={e => { e.dataTransfer.setData(DRAG_ITEM, JSON.stringify(p)); e.dataTransfer.effectAllowed = 'move' }} onClick={() => setEditing(p)}>
                 <div className="idea-title">{p.title}</div>
+                <span className={`status-pill ${p.status}`}>{STATUS_LABEL[p.status] ?? p.status}</span>
               </div>
             ))}
           </>
@@ -236,6 +237,13 @@ function ItemEditor({ item, categories, pipelines, onClose, onSave, onDelete, on
   const [when, setWhen] = useState(toLocalInput(item.scheduled_for))
   const [pipeline, setPipeline] = useState(item.pipeline_id)
   const canDraft = ['idea', 'planned', 'rejected'].includes(item.status) || !item.run_id
+  const save = () => {
+    const patch: Partial<PlanItem> = { title, keyword, category, notes, pipeline_id: pipeline }
+    if (when !== toLocalInput(item.scheduled_for)) {
+      patch.scheduled_for = when ? new Date(when).toISOString() : ''
+    }
+    onSave(patch)
+  }
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal" onClick={e => e.stopPropagation()}>
@@ -256,7 +264,7 @@ function ItemEditor({ item, categories, pipelines, onClose, onSave, onDelete, on
           <div className="row">
             {item.status === 'review' && <button className="btn-secondary" onClick={onOpenPipeline}>Open review</button>}
             {canDraft && <button className="btn-secondary" onClick={onCreate}><Sparkles size={14} /> Create draft now</button>}
-            <button className="btn-primary" onClick={() => onSave({ title, keyword, category, notes, pipeline_id: pipeline, scheduled_for: when ? new Date(when).toISOString() : '', status: when && item.status === 'idea' ? 'planned' : item.status })}>Save</button>
+            <button className="btn-primary" onClick={save}>Save</button>
           </div>
         </div>
       </div>
