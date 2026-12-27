@@ -178,6 +178,26 @@ def test_bad_plan_items_are_rejected(api, ws, bad):
         api.save_plan_item(ws, json.dumps(bad))
 
 
+@pytest.mark.parametrize("status", ["planned", "review", "published"])
+def test_renaming_plan_item_preserves_status_and_schedule(api, ws, status):
+    item = api.save_plan_item(ws, json.dumps({
+        "title": "One", "scheduled_for": "2026-12-01T09:00:00+02:00", "status": status,
+    }))
+    api.save_plan_item(ws, json.dumps({"id": item["id"], "title": "Renamed"}))
+    [saved] = api.list_plan(ws)
+    assert saved["status"] == status
+    assert saved["scheduled_for"] == item["scheduled_for"]
+
+
+def test_plan_edits_can_change_schedule_and_status(api, ws):
+    item = api.save_plan_item(ws, json.dumps({"title": "One"}))
+    edit = {"id": item["id"], "title": "One"}
+    scheduled = api.save_plan_item(ws, json.dumps({**edit, "scheduled_for": "2026-12-01"}))
+    assert scheduled["status"] == "planned"
+    assert api.save_plan_item(ws, json.dumps({**edit, "scheduled_for": ""}))["status"] == "idea"
+    assert api.save_plan_item(ws, json.dumps({**edit, "status": "review"}))["status"] == "review"
+
+
 def test_plan_update_and_delete(api, ws):
     first = api.save_plan_item(ws, json.dumps({"title": "One", "category": "Guides"}))
     api.save_plan_item(ws, json.dumps({"id": first["id"], "title": "One v2"}))

@@ -465,13 +465,16 @@ def save_plan_item(ws: str, item: dict) -> dict:
     title = str(item.get("title", "")).strip()
     if not title:
         raise StudioError("A plan item needs a title.")
-    status = item.get("status") or ("planned" if item.get("scheduled_for") else "idea")
-    if status not in PLAN_STATUSES:
-        raise StudioError(f"Invalid status: {status!r}")
     plan = list_plan(ws)
     item_id = item.get("id") or uuid.uuid4().hex[:12]
     check_id(item_id, "plan item id")
     existing = next((p for p in plan if p["id"] == item_id), None)
+    default_status = "planned" if item.get("scheduled_for") else "idea"
+    if existing and "scheduled_for" not in item:
+        default_status = existing["status"]
+    status = item.get("status") or default_status
+    if status not in PLAN_STATUSES:
+        raise StudioError(f"Invalid status: {status!r}")
     entry = {
         **(existing or {}),
         "id": item_id,
